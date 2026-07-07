@@ -460,9 +460,153 @@
     margin-top: 44px;
     line-height: 1.6;
   }
+
+  /* ---------- Progress bar ---------- */
+  .progress-wrap {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: rgba(47, 126, 240, 0.08);
+    z-index: 50;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    border-radius: 0 4px 4px 0;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 10px rgba(47, 126, 240, 0.5);
+  }
+  .progress-chip {
+    position: fixed;
+    top: 14px; right: 14px;
+    z-index: 50;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--blue);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.25s cubic-bezier(0.22,1.4,0.36,1);
+  }
+  .progress-chip.pop { animation: chipPop 0.4s cubic-bezier(0.22,1.4,0.36,1); }
+  @keyframes chipPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  .card {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  .card.revealed {
+    animation: cardReveal 0.6s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+  }
+  @keyframes cardReveal {
+    0% { opacity: 0; transform: translateY(24px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .card.answered {
+    border-color: var(--green);
+    box-shadow: 0 12px 28px var(--green-glow);
+  }
+
+  /* ---------- Option ripple + micro-interactions ---------- */
+  .opt {
+    position: relative;
+    overflow: hidden;
+  }
+  .opt .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(47, 126, 240, 0.28);
+    transform: scale(0);
+    animation: rippleAnim 0.55s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes rippleAnim {
+    to { transform: scale(3.2); opacity: 0; }
+  }
+  .opt.selected {
+    animation: optSettle 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  @keyframes optSettle {
+    0% { transform: scale(0.97); }
+    60% { transform: scale(1.015); }
+    100% { transform: scale(1); }
+  }
+  .opt input:checked {
+    animation: checkPop 0.35s cubic-bezier(0.22, 1.6, 0.36, 1);
+  }
+  @keyframes checkPop {
+    0% { transform: scale(0.6); }
+    60% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- Submit button pulse when complete ---------- */
+  button#submitBtn.ready {
+    animation: readyPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes readyPulse {
+    0%, 100% { box-shadow: 0 16px 34px rgba(47, 126, 240, 0.22); }
+    50% { box-shadow: 0 16px 40px rgba(47, 126, 240, 0.45); }
+  }
+  button#submitBtn.shake {
+    animation: shakeBtn 0.45s ease;
+  }
+  @keyframes shakeBtn {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-7px); }
+    40%, 60% { transform: translateX(7px); }
+  }
+
+  .unanswered-hint {
+    display: none;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--wrong);
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  .unanswered-hint.show { display: block; animation: bounceIn 0.4s cubic-bezier(0.22,1.4,0.36,1) forwards; }
+
+  /* ---------- Score count-up + confetti ---------- */
+  .score-card .big {
+    transition: transform 0.3s ease;
+  }
+  .score-card.pop .big { animation: scorePop 0.6s cubic-bezier(0.22,1.6,0.36,1); }
+  @keyframes scorePop {
+    0% { transform: scale(0.5); }
+    55% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .review-item {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: cardReveal 0.5s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+  }
 </style>
 </head>
 <body>
+
+<div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+<div class="progress-chip" id="progressChip">0 / 15 જવાબ</div>
+<canvas id="confettiCanvas"></canvas>
 
 <div class="wrap">
   <header class="top">
@@ -492,6 +636,7 @@
 
     <div class="submit-bar">
       <button type="submit" id="submitBtn">સબમિટ કરો</button>
+      <div class="unanswered-hint" id="unansweredHint">હજુ બધા પ્રશ્નોના જવાબ આપ્યા નથી — તપાસો અને ફરી પ્રયત્ન કરો!</div>
     </div>
   </form>
 
@@ -545,9 +690,12 @@ mcq.forEach((item, idx) => {
     const label = document.createElement('label');
     label.className = 'opt';
     label.innerHTML = `<input type="radio" name="mcq${idx}" value="${oi}"> <span>${opt}</span>`;
-    label.addEventListener('click', () => {
+    label.addEventListener('click', (e) => {
+      spawnRipple(label, e);
       optsWrap.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
       label.classList.add('selected');
+      card.classList.add('answered');
+      updateProgress();
     });
     optsWrap.appendChild(label);
   });
@@ -565,9 +713,12 @@ blanks.forEach((item, idx) => {
     const label = document.createElement('label');
     label.className = 'opt';
     label.innerHTML = `<input type="radio" name="blank${idx}" value="${oi}"> <span>${opt}</span>`;
-    label.addEventListener('click', () => {
+    label.addEventListener('click', (e) => {
+      spawnRipple(label, e);
       optsWrap.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
       label.classList.add('selected');
+      card.classList.add('answered');
+      updateProgress();
     });
     optsWrap.appendChild(label);
   });
@@ -586,13 +737,144 @@ tf.forEach((item, idx) => {
 
   const opts = card.querySelectorAll('.opt');
   opts.forEach(o => {
-    o.addEventListener('click', () => {
+    o.addEventListener('click', (e) => {
+      spawnRipple(o, e);
       opts.forEach(x => x.classList.remove('selected'));
       o.classList.add('selected');
+      card.classList.add('answered');
+      updateProgress();
     });
   });
   tfContainer.appendChild(card);
 });
+
+/* ---------- Ripple effect on option click ---------- */
+function spawnRipple(el, e) {
+  const rect = el.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  const size = Math.max(rect.width, rect.height);
+  const x = (e.clientX ?? rect.left + rect.width/2) - rect.left - size/2;
+  const y = (e.clientY ?? rect.top + rect.height/2) - rect.top - size/2;
+  ripple.className = 'ripple';
+  ripple.style.width = ripple.style.height = `${size}px`;
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  el.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+/* ---------- Scroll reveal for cards ---------- */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('revealed');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.card').forEach((card, i) => {
+  card.style.animationDelay = `${(i % 4) * 0.06}s`;
+  revealObserver.observe(card);
+});
+
+/* ---------- Progress bar / chip ---------- */
+const TOTAL_Q = mcq.length + blanks.length + tf.length;
+const progressFill = document.getElementById('progressFill');
+const progressChip = document.getElementById('progressChip');
+const submitBtn = document.getElementById('submitBtn');
+
+function countAnswered() {
+  const names = new Set();
+  document.querySelectorAll('#quizForm input[type="radio"]:checked').forEach(inp => names.add(inp.name));
+  return names.size;
+}
+
+function updateProgress() {
+  const answered = countAnswered();
+  const pct = Math.round((answered / TOTAL_Q) * 100);
+  progressFill.style.width = `${pct}%`;
+  progressChip.textContent = `${answered} / ${TOTAL_Q} જવાબ`;
+  progressChip.classList.remove('pop');
+  void progressChip.offsetWidth;
+  progressChip.classList.add('pop');
+  if (answered === TOTAL_Q) {
+    submitBtn.classList.add('ready');
+  } else {
+    submitBtn.classList.remove('ready');
+  }
+}
+
+/* ---------- Confetti burst ---------- */
+function burstConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#2f7ef0', '#2fb56a', '#ffb84d', '#e8564a', '#8a6fe8'];
+  const pieces = Array.from({ length: 90 }, () => ({
+    x: canvas.width / 2 + (Math.random() - 0.5) * 120,
+    y: canvas.height * 0.28,
+    vx: (Math.random() - 0.5) * 9,
+    vy: Math.random() * -9 - 3,
+    size: Math.random() * 7 + 4,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * 360,
+    vr: (Math.random() - 0.5) * 14,
+    life: 0
+  }));
+  let frame = 0;
+  function tick() {
+    frame++;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    pieces.forEach(p => {
+      p.vy += 0.22;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life++;
+      if (p.y < canvas.height + 20) alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - p.life / 140);
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.6);
+      ctx.restore();
+    });
+    if (alive && frame < 150) {
+      requestAnimationFrame(tick);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  tick();
+}
+
+/* ---------- Animated score count-up ---------- */
+function animateScoreCount(finalScore, total) {
+  const el = document.getElementById('scoreBig');
+  const scoreCard = document.querySelector('.score-card');
+  let current = 0;
+  const duration = 700;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    current = Math.round(eased * finalScore);
+    el.textContent = `${current} / ${total}`;
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = `${finalScore} / ${total}`;
+      scoreCard.classList.add('pop');
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+updateProgress();
 
 const _startBtn = document.getElementById('startBtn');
 if (_startBtn) {
@@ -614,6 +896,17 @@ const _quizForm = document.getElementById('quizForm');
 if (_quizForm) {
   _quizForm.addEventListener('submit', function(e){
   e.preventDefault();
+
+  const unansweredHint = document.getElementById('unansweredHint');
+  if (countAnswered() < TOTAL_Q) {
+    submitBtn.classList.remove('shake');
+    void submitBtn.offsetWidth;
+    submitBtn.classList.add('shake');
+    unansweredHint.classList.add('show');
+    return;
+  }
+  unansweredHint.classList.remove('show');
+
   let score = 0;
   const results = [];
 
@@ -641,7 +934,7 @@ if (_quizForm) {
     results.push({ num: mcq.length+blanks.length+idx+1, q:item.q, correct, your: chosen===null ? "(જવાબ આપ્યો નથી)" : (chosen ? "ખરું" : "ખોટું"), correctAns: item.answer ? "ખરું" : "ખોટું" });
   });
 
-  document.getElementById('scoreBig').textContent = `${score} / 15`;
+  animateScoreCount(score, 15);
   const pct = Math.round((score/15)*100);
   let msg = "";
 if(pct >= 90) msg = "ગોષ્ઠીની પૂર્વ તૈયારી કરવા બદલ ખૂબ ખૂબ અભિનંદન! જય સ્વામિનારાયણ.";
@@ -668,9 +961,25 @@ if(pct >= 90) msg = "ગોષ્ઠીની પૂર્વ તૈયારી
 
   document.getElementById('quizForm').style.display = 'none';
   document.getElementById('result').style.display = 'block';
+  document.querySelector('.progress-wrap').style.display = 'none';
+  document.getElementById('progressChip').style.display = 'none';
   window.scrollTo({top:0, behavior:'smooth'});
+
+  reviewList.querySelectorAll('.review-item').forEach((item, i) => {
+    item.style.animationDelay = `${i * 0.05}s`;
+  });
+
+  if (pct >= 70) {
+    setTimeout(burstConfetti, 350);
+  }
 });
 }
+
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
 </script>
 </body>
 </html>
