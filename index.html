@@ -56,9 +56,70 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    overflow-x: hidden;
   }
 
-  .wrap { width: 100%; max-width: 580px; }
+  .wrap { width: 100%; max-width: 580px; position: relative; }
+
+  /* ---------- Progress bar (sticky) ---------- */
+  .progress-shell {
+    position: sticky;
+    top: 10px;
+    z-index: 50;
+    width: 100%;
+    max-width: 580px;
+    margin: 0 auto 8px;
+    background: rgba(255,255,255,0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-soft);
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+  }
+  .progress-shell.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 1.8s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
+  .progress-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--blue-dim);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* ---------- Hero / landing header ---------- */
   header.top {
@@ -83,6 +144,11 @@
   .hero-in.d4 { animation-delay: 0.36s; }
   .hero-in.d5 { animation-delay: 0.46s; }
 
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(47, 126, 240, 0.25); }
+    50% { box-shadow: 0 0 0 8px rgba(47, 126, 240, 0); }
+  }
+
 .brand-pill {
     display: inline-flex;
     align-items: center;
@@ -99,6 +165,7 @@
     color: var(--blue);
     margin-bottom: 22px;
     box-shadow: var(--shadow-soft);
+    animation: bounceIn 0.85s cubic-bezier(0.22, 1.4, 0.36, 1) forwards, pulseGlow 2.6s ease-in-out 1s infinite;
   }
   .brand-pill::before { content: '॥'; color: var(--green); }
   .brand-pill::after { content: '॥'; color: var(--green); }
@@ -114,9 +181,15 @@
   }
   header.top h1 span {
     background: linear-gradient(90deg, var(--blue), var(--green));
+    background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    animation: gradientShift 4s ease-in-out infinite;
+  }
+  @keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
   }
 
   header.top p {
@@ -211,11 +284,19 @@
     color: var(--text-muted);
     font-weight: 500;
     box-shadow: var(--shadow-soft);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
+  .stat-chip:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(22,33,29,0.09); }
   .stat-chip .dot {
     width: 6px; height: 6px; border-radius: 50%;
     background: var(--green);
     box-shadow: 0 0 8px var(--green-glow);
+    animation: dotBlink 1.8s ease-in-out infinite;
+  }
+  .stat-chip:nth-child(2) .dot { animation-delay: 0.5s; }
+  @keyframes dotBlink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.75); }
   }
 
   /* ---------- Section labels ---------- */
@@ -224,7 +305,11 @@
     align-items: center;
     gap: 12px;
     margin: 46px 0 18px;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
   }
+  .section-label.in-view { opacity: 1; transform: translateY(0); }
   .section-label .num {
     width: 28px; height: 28px; flex-shrink: 0;
     border-radius: 999px;
@@ -259,13 +344,23 @@
     border-radius: var(--radius-lg);
     padding: 26px;
     box-shadow: var(--shadow-soft);
-    transition: border-color 0.3s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    transition: border-color 0.3s ease, transform 0.25s ease, box-shadow 0.25s ease, opacity 0.6s cubic-bezier(0.22,1,0.36,1);
+    opacity: 0;
+    transform: translateY(34px) scale(0.98);
+  }
+  .card.in-view {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .card.answered {
+    border-color: rgba(47, 181, 106, 0.35);
   }
   .card:hover {
     border-color: var(--border-strong);
     transform: translateY(-2px);
     box-shadow: 0 16px 34px rgba(22,33,29,0.08);
   }
+  .card.in-view:hover { transform: translateY(-2px) scale(1); }
 
   .qhead {
     display: flex;
@@ -290,6 +385,12 @@
     border-radius: 999px;
     font-weight: 700;
     letter-spacing: 0.5px;
+    transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease;
+  }
+  .marks.done {
+    background: var(--green-glow);
+    color: var(--correct);
+    transform: scale(1.06);
   }
 
   .qtext {
@@ -314,6 +415,8 @@
     font-size: 0.98rem;
     color: var(--text-main);
     transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
   }
   .opt:hover { border-color: rgba(47, 126, 240, 0.4); background: #eef6ff; }
   .opt:active { transform: scale(0.98); }
@@ -329,10 +432,35 @@
     display: flex; align-items: center; justify-content: center;
     transition: all 0.2s ease;
   }
-  .opt input:checked { border-color: var(--blue); background: var(--blue); }
-  .opt input:checked::after { content: '✓'; color: #ffffff; font-size: 0.8rem; font-weight: 900; }
+  .opt input:checked { border-color: var(--blue); background: var(--blue); transform: scale(1.08); }
+  .opt input:checked::after {
+    content: '✓'; color: #ffffff; font-size: 0.8rem; font-weight: 900;
+    animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
 
-  .opt.selected { border-color: var(--blue); background: var(--blue-glow); }
+  .opt.selected { border-color: var(--blue); background: var(--blue-glow); animation: selectPulse 0.35s ease; }
+  @keyframes selectPulse {
+    0% { transform: scale(0.985); }
+    60% { transform: scale(1.01); }
+    100% { transform: scale(1); }
+  }
+
+  /* ripple */
+  .opt .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(47, 126, 240, 0.28);
+    transform: scale(0);
+    animation: rippleAnim 0.55s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes rippleAnim {
+    to { transform: scale(3); opacity: 0; }
+  }
 
   .tf-row { display: flex; gap: 12px; }
   .tf-row .opt { flex: 1; justify-content: center; }
@@ -353,12 +481,22 @@
     cursor: pointer;
     transition: all 0.22s ease;
     box-shadow: var(--shadow-lift);
+    position: relative;
+    overflow: hidden;
   }
   button#submitBtn:hover {
     transform: translateY(-3px);
     box-shadow: 0 20px 38px rgba(47, 126, 240, 0.3);
   }
   button#submitBtn:active { transform: scale(0.97); }
+  button#submitBtn.shake { animation: shakeBtn 0.42s ease; }
+  @keyframes shakeBtn {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(3px); }
+  }
 
   /* ---------- Result dashboard ---------- */
   #result { display: none; }
@@ -382,6 +520,11 @@
     width: 320px; height: 320px;
     background: radial-gradient(circle, var(--blue-glow) 0%, transparent 70%);
     pointer-events: none;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.7; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.12); }
   }
   .score-card .badge-eyebrow {
     display: inline-block;
@@ -405,6 +548,7 @@
     line-height: 1;
     margin-bottom: 14px;
     position: relative;
+    font-variant-numeric: tabular-nums;
   }
   .score-card .sub {
     color: var(--text-muted);
@@ -412,6 +556,41 @@
     font-weight: 500;
     line-height: 1.6;
     position: relative;
+  }
+
+  .score-ring-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 8px;
+  }
+  .score-ring-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .score-ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .score-ring-fg {
+    fill: none;
+    stroke: url(#ringGrad);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 502.4;
+    stroke-dashoffset: 502.4;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .score-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 999;
   }
 
   .review-item {
@@ -422,6 +601,12 @@
     border: 1px solid var(--border);
     border-left: 3px solid var(--text-faint);
     box-shadow: var(--shadow-soft);
+    opacity: 0;
+    transform: translateY(18px);
+    animation: revealItem 0.5s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  @keyframes revealItem {
+    to { opacity: 1; transform: translateY(0); }
   }
   .review-item.correct { border-left-color: var(--correct); }
   .review-item.wrong { border-left-color: var(--wrong); }
@@ -460,153 +645,16 @@
     margin-top: 44px;
     line-height: 1.6;
   }
-
-  /* ---------- Progress bar ---------- */
-  .progress-wrap {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 5px;
-    background: rgba(47, 126, 240, 0.08);
-    z-index: 50;
-  }
-  .progress-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--blue), var(--green));
-    border-radius: 0 4px 4px 0;
-    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    box-shadow: 0 0 10px rgba(47, 126, 240, 0.5);
-  }
-  .progress-chip {
-    position: fixed;
-    top: 14px; right: 14px;
-    z-index: 50;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--blue);
-    box-shadow: var(--shadow-soft);
-    transition: transform 0.25s cubic-bezier(0.22,1.4,0.36,1);
-  }
-  .progress-chip.pop { animation: chipPop 0.4s cubic-bezier(0.22,1.4,0.36,1); }
-  @keyframes chipPop {
-    0% { transform: scale(1); }
-    40% { transform: scale(1.22); }
-    100% { transform: scale(1); }
-  }
-
-  /* ---------- Scroll reveal ---------- */
-  .card {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  .card.revealed {
-    animation: cardReveal 0.6s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
-  }
-  @keyframes cardReveal {
-    0% { opacity: 0; transform: translateY(24px) scale(0.98); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  .card.answered {
-    border-color: var(--green);
-    box-shadow: 0 12px 28px var(--green-glow);
-  }
-
-  /* ---------- Option ripple + micro-interactions ---------- */
-  .opt {
-    position: relative;
-    overflow: hidden;
-  }
-  .opt .ripple {
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(47, 126, 240, 0.28);
-    transform: scale(0);
-    animation: rippleAnim 0.55s ease-out forwards;
-    pointer-events: none;
-  }
-  @keyframes rippleAnim {
-    to { transform: scale(3.2); opacity: 0; }
-  }
-  .opt.selected {
-    animation: optSettle 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
-  }
-  @keyframes optSettle {
-    0% { transform: scale(0.97); }
-    60% { transform: scale(1.015); }
-    100% { transform: scale(1); }
-  }
-  .opt input:checked {
-    animation: checkPop 0.35s cubic-bezier(0.22, 1.6, 0.36, 1);
-  }
-  @keyframes checkPop {
-    0% { transform: scale(0.6); }
-    60% { transform: scale(1.25); }
-    100% { transform: scale(1); }
-  }
-
-  /* ---------- Submit button pulse when complete ---------- */
-  button#submitBtn.ready {
-    animation: readyPulse 1.6s ease-in-out infinite;
-  }
-  @keyframes readyPulse {
-    0%, 100% { box-shadow: 0 16px 34px rgba(47, 126, 240, 0.22); }
-    50% { box-shadow: 0 16px 40px rgba(47, 126, 240, 0.45); }
-  }
-  button#submitBtn.shake {
-    animation: shakeBtn 0.45s ease;
-  }
-  @keyframes shakeBtn {
-    10%, 90% { transform: translateX(-2px); }
-    20%, 80% { transform: translateX(4px); }
-    30%, 50%, 70% { transform: translateX(-7px); }
-    40%, 60% { transform: translateX(7px); }
-  }
-
-  .unanswered-hint {
-    display: none;
-    text-align: center;
-    font-size: 0.82rem;
-    color: var(--wrong);
-    font-weight: 600;
-    margin-top: 12px;
-  }
-  .unanswered-hint.show { display: block; animation: bounceIn 0.4s cubic-bezier(0.22,1.4,0.36,1) forwards; }
-
-  /* ---------- Score count-up + confetti ---------- */
-  .score-card .big {
-    transition: transform 0.3s ease;
-  }
-  .score-card.pop .big { animation: scorePop 0.6s cubic-bezier(0.22,1.6,0.36,1); }
-  @keyframes scorePop {
-    0% { transform: scale(0.5); }
-    55% { transform: scale(1.15); }
-    100% { transform: scale(1); }
-  }
-
-  #confettiCanvas {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    pointer-events: none;
-    z-index: 100;
-  }
-
-  .review-item {
-    opacity: 0;
-    transform: translateY(14px);
-    animation: cardReveal 0.5s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
-  }
 </style>
 </head>
 <body>
 
-<div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
-<div class="progress-chip" id="progressChip">0 / 15 જવાબ</div>
 <canvas id="confettiCanvas"></canvas>
+
+<div class="progress-shell" id="progressShell">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <span class="progress-label" id="progressLabel">0 / 15</span>
+</div>
 
 <div class="wrap">
   <header class="top">
@@ -636,14 +684,27 @@
 
     <div class="submit-bar">
       <button type="submit" id="submitBtn">સબમિટ કરો</button>
-      <div class="unanswered-hint" id="unansweredHint">હજુ બધા પ્રશ્નોના જવાબ આપ્યા નથી — તપાસો અને ફરી પ્રયત્ન કરો!</div>
     </div>
   </form>
 
   <div id="result">
     <div class="score-card">
       <span class="badge-eyebrow">પરિણામ</span>
-      <div class="big" id="scoreBig">0 / 15</div>
+      <div class="score-ring-wrap">
+        <svg viewBox="0 0 180 180">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#2f7ef0"/>
+              <stop offset="100%" stop-color="#2fb56a"/>
+            </linearGradient>
+          </defs>
+          <circle class="score-ring-bg" cx="90" cy="90" r="80"></circle>
+          <circle class="score-ring-fg" id="scoreRing" cx="90" cy="90" r="80"></circle>
+        </svg>
+        <div class="score-ring-center">
+          <div class="big" id="scoreBig">0 / 15</div>
+        </div>
+      </div>
       <div class="sub" id="scoreSub"></div>
     </div>
     <div id="reviewList"></div>
@@ -652,31 +713,69 @@
 
 <script>
 const mcq = [
-  { q: "વચનામૃતના મુખ્ય સંકલનકર્તા સંતો કેટલા હતા?", options: ["૩", "૪", "૫", "૬"], answer: 1 },
-  { q: "વચનામૃત ગઢડા પ્રથમ ૩૪નો મુખ્ય વિષય શું છે?", options: ["ભગવાનને વિષે જ વાસના રાખવી", "યોગનું મહત્વ", "તીર્થયાત્રાનું મહાત્મ્ય", "અન્નકોટનો મહિમા"], answer: 0 },
-  { q: "વચનામૃત ગઢડા પ્રથમ ૩૫ મુખ્યત્વે શેના વિશે છે?", options: ["ઉપવાસની વિધિ", "સ્વભાવ (પ્રકૃતિ) સુધારવો અને ભક્તદ્રોહ એ ભગવાનદ્રોહ", "ગુરુપૂજાની રીત", "સમાધિનું વર્ણન"], answer: 1 },
-  { q: "વચનામૃતના પ્રવચનો કયા ગાળા દરમિયાન અપાયા હતા?", options: ["ઇ.સ. ૧૮૦૦-૧૮૧૦", "ઇ.સ. ૧૮૧૯-૧૮૨૯", "ઇ.સ. ૧૮૫૦-૧૮૬૦", "ઇ.સ. ૧૯૦૦-૧૯૧૦"], answer: 1 },
-  { q: "વચનામૃત મૂળ કઈ ભાષામાં લખાયેલ છે?", options: ["સંસ્કૃત", "હિન્દી", "ગુજરાતી", "અંગ્રેજી"], answer: 2 }
+  { q: "જેટલું સુખ થાય છે તે કેવી રીતે કરીને થાય છે?", options: ["ભગવાનની આજ્ઞા પાળવે", "ધનની પ્રાપ્તિ કરીને", "તીર્થયાત્રા કરીને", "ઉપવાસ કરીને"], answer: 0 },
+  { q: "કોઈ પુરુષ છે તેમાં બુદ્ધિ તો ઘણી છે અને મોટા-મોટામાં પણ ખોટ્ય કાઢે એવો છે તોય પણ કલ્યાણને માર્ગે ચાલતો નથી તેનું શું કારણ છે?", options: ["એને સંતનો સંગ નથી", "એની બુદ્ધિ દૂષિત છે", "એને શાસ્ત્રનું જ્ઞાન નથી", "એને સમય મળતો નથી"], answer: 1 },
+  { q: "પરમેશ્વર છે તેમાં જીવની વૃત્તિ ચોંટતી નથી અને માયિક એવાં જે નાશવંત તુચ્છ પદાર્થ તેમાં જીવની વૃત્તિ ચોંટી જાય છે તેનું શું કારણ છે?", options: ["જીવનો સ્વભાવ જ એવો છે", "પૂર્વજન્મના કર્મોને લીધે", "ભગવાને કળ ચડાવી મૂકી છે", "માયાનું જોર વધારે છે"], answer: 2 },
+  { q: "જો વચનને વિષે રહે તો કેવા આનંદમાં રહે છે?", options: ["જેવો સંસારનો આનંદ છે તેવા", "જેવો સ્વર્ગનો આનંદ છે તેવા", "જેવો ધ્યાનનો આનંદ છે તેવા", "જેવો ભગવાનનો આનંદ છે તેવા"], answer: 3 },
+  { q: "વચનામૃત ગઢડા પ્રથમ ૩૫નું શીર્ષક જણાવો.", options: ["ભક્તિના મહિમાનું", "સંતના લક્ષણનું", "કલ્યાણના જતનનું", "ઉપાસનાના સ્વરૂપનું"], answer: 2 }
 ];
 
 const blanks = [
-  { q: "વચનામૃતના મોટા ભાગના પ્રવચનો ______ ગામમાં તથા આસપાસનાં સ્થળોએ અપાયાં હતાં.", options: ["ગઢડા", "વડોદરા", "અમદાવાદ", "સુરત"], answer: 0 },
-  { q: "ગઢડા પ્રથમ ૩૪ મુજબ, ભક્તે ______ સિવાય બીજે ક્યાંય વાસના ન રાખવી જોઈએ.", options: ["ધન", "કુટુંબ", "ભગવાન", "યશ"], answer: 2 },
-  { q: "ગઢડા પ્રથમ ૩૫ મુજબ, ભક્તનું અપમાન કરવું એ ______નું અપમાન કરવા બરાબર ગણાય છે.", options: ["ગુરુનું", "ભગવાનનું", "સમાજનું", "રાજાનું"], answer: 1 },
-  { q: "વચનામૃતના સંકલનકર્તા સંતોમાં ગોપાળાનંદ સ્વામી, નિત્યાનંદ સ્વામી, શુકાનંદ સ્વામી અને ______ સ્વામીનો સમાવેશ થાય છે.", options: ["બ્રહ્માનંદ", "પ્રેમાનંદ", "મુક્તાનંદ", "આધારાનંદ"], answer: 2 },
-  { q: "વચનામૃત એ સ્વામિનારાયણ સંપ્રદાયનું ______ શાસ્ત્ર ગણાય છે.", options: ["ગૌણ", "નાનું", "અધૂરું", "મુખ્ય"], answer: 3 }
+  { q: "જે દિવસથી પરમેશ્વરે આ જગતની સૃષ્ટિ કરી છે તે દિવસથી એવી ______ ચડાવી મૂકી છે જે ફરીને પરમેશ્વરને દાખડો કરવો પડે નહીં.", options: ["રીત", "કળ", "માયા", "શક્તિ"], answer: 1 },
+  { q: "પરમેશ્વરના વચનને મૂકીને જ્યારે આડો-અવળો ડોલે છે ત્યારે ______ પામે છે.", options: ["સુખને", "મોક્ષને", "ક્લેશને", "શાંતિને"], answer: 2 },
+  { q: "જે ભગવાનના ભક્ત હોય તેને જેટલું દુઃખ થાય છે તે તુચ્છ પદાર્થને અર્થે ______ કરીને થાય છે.", options: ["તપ", "ભગવાનની આજ્ઞા લોપવે", "ધ્યાન", "ઉપવાસ"], answer: 1 },
+  { q: "ગૃહસ્થને પણ ______ કહ્યું છે જે, પરસ્ત્રીનો ત્યાગ રાખવો તથા પોતાની સ્ત્રીનો પણ વ્રતને દિવસ ત્યાગ રાખવો ને ઋતુ સમે સ્ત્રીનો સંગ કરવો.", options: ["સંન્યાસ", "વૈરાગ્ય", "બ્રહ્મચર્ય", "તપસ્યા"], answer: 2 },
+  { q: "એક ક્રોધ, બીજું માન, ત્રીજી ઈર્ષ્યા, ચોથું ______ એ ચાર વાનાં પરમેશ્વર સાથે તથા સંત સાથે રાખે નહીં, તો કોઈ દિવસ એની આસુરી બુદ્ધિ થાય નહીં.", options: ["લોભ", "મોહ", "અહંકાર", "કપટ"], answer: 3 }
 ];
 
 const tf = [
-  { q: "વચનામૃતમાં કુલ ૨૭૩ વચનામૃતોનો સમાવેશ થાય છે.", answer: true },
-  { q: "વચનામૃત ગઢડા પ્રથમ ૩૪ અને ૩૫ બંને 'ગઢડા મધ્ય' વિભાગમાં આવેલા છે.", answer: false },
-  { q: "વચનામૃત ગઢડા પ્રથમ ૩૫ મુજબ, ભક્તનો દ્રોહ કરવો એ ભગવાનનો દ્રોહ કરવા બરાબર છે.", answer: true },
-  { q: "વચનામૃત ફક્ત સાધુ-સંતો માટે જ છે, ગૃહસ્થ હરિભક્તો માટે નથી.", answer: false },
-  { q: "વચનામૃત ગઢડા પ્રથમ ૩૪ મુજબ, ભગવાને કહ્યું છે કે ભક્તે એકમાત્ર ભગવાનમાં જ વાસના રાખવી જોઈએ.", answer: true }
+  { q: "તે એ હેતરૂપી જ ભગવાનની માયા છે.", answer: true },
+  { q: "ભગવાનના સ્વરૂપથી જુદા પડે તો શિવ, બ્રહ્મા અને નારદાદિક એ જેવા સમર્થ મુક્ત હોય તે પણ માયિક પદાર્થમાં તણાઈ જાય છે.", answer: true },
+  { q: "એણે કોઈ મોટા સંતનો અથવા પરમેશ્વરનો અવગુણ લીધો છે, તે અવગુણરૂપ દોષ એની બુદ્ધિમાં આવ્યો છે, તે સર્પની લાળ સરખો છે.", answer: true },
+  { q: "એક ક્રોધ, બીજું માન, ત્રીજી ઈર્ષ્યા, ચોથું કપટ એ ચાર વાનાં પરમેશ્વર સાથે તથા સંત સાથે રાખે નહીં, તો કોઈ દિવસ એની આસુરી બુદ્ધિ થાય નહીં.", answer: true },
+  { q: "જ્યારે આસુરી બુદ્ધિ થાય ત્યારે ભગવાન તથા ભગવાનના ભક્તના જે ગુણ હોય તે દોષ સરખા ભાસે છે.", answer: true }
 ];
 
 function generateHeader(num) {
   return `<div class="qhead"><span class="qnum">પ્રશ્ન ${num}</span><span class="marks">૧ ગુણ</span></div>`;
+}
+
+const totalQuestions = mcq.length + blanks.length + tf.length;
+const answeredSet = new Set();
+
+function updateProgress() {
+  const count = answeredSet.size;
+  const pct = Math.round((count / totalQuestions) * 100);
+  const fill = document.getElementById('progressFill');
+  const label = document.getElementById('progressLabel');
+  const shell = document.getElementById('progressShell');
+  if (fill) fill.style.width = pct + '%';
+  if (label) label.textContent = `${count} / ${totalQuestions}`;
+  if (shell) {
+    if (count > 0) shell.classList.add('show');
+  }
+}
+
+function markAnswered(card, key) {
+  answeredSet.add(key);
+  card.classList.add('answered');
+  const m = card.querySelector('.marks');
+  if (m) m.classList.add('done');
+  updateProgress();
+}
+
+function spawnRipple(label, evt) {
+  const rect = label.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  const size = Math.max(rect.width, rect.height) * 1.2;
+  ripple.style.width = ripple.style.height = size + 'px';
+  const x = (evt.clientX || rect.left + rect.width/2) - rect.left - size/2;
+  const y = (evt.clientY || rect.top + rect.height/2) - rect.top - size/2;
+  ripple.style.left = x + 'px';
+  ripple.style.top = y + 'px';
+  label.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
 }
 
 const mcqContainer = document.getElementById('mcqContainer');
@@ -694,8 +793,7 @@ mcq.forEach((item, idx) => {
       spawnRipple(label, e);
       optsWrap.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
       label.classList.add('selected');
-      card.classList.add('answered');
-      updateProgress();
+      markAnswered(card, 'mcq' + idx);
     });
     optsWrap.appendChild(label);
   });
@@ -717,8 +815,7 @@ blanks.forEach((item, idx) => {
       spawnRipple(label, e);
       optsWrap.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
       label.classList.add('selected');
-      card.classList.add('answered');
-      updateProgress();
+      markAnswered(card, 'blank' + idx);
     });
     optsWrap.appendChild(label);
   });
@@ -741,140 +838,11 @@ tf.forEach((item, idx) => {
       spawnRipple(o, e);
       opts.forEach(x => x.classList.remove('selected'));
       o.classList.add('selected');
-      card.classList.add('answered');
-      updateProgress();
+      markAnswered(card, 'tf' + idx);
     });
   });
   tfContainer.appendChild(card);
 });
-
-/* ---------- Ripple effect on option click ---------- */
-function spawnRipple(el, e) {
-  const rect = el.getBoundingClientRect();
-  const ripple = document.createElement('span');
-  const size = Math.max(rect.width, rect.height);
-  const x = (e.clientX ?? rect.left + rect.width/2) - rect.left - size/2;
-  const y = (e.clientY ?? rect.top + rect.height/2) - rect.top - size/2;
-  ripple.className = 'ripple';
-  ripple.style.width = ripple.style.height = `${size}px`;
-  ripple.style.left = `${x}px`;
-  ripple.style.top = `${y}px`;
-  el.appendChild(ripple);
-  setTimeout(() => ripple.remove(), 600);
-}
-
-/* ---------- Scroll reveal for cards ---------- */
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('revealed');
-      revealObserver.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
-
-document.querySelectorAll('.card').forEach((card, i) => {
-  card.style.animationDelay = `${(i % 4) * 0.06}s`;
-  revealObserver.observe(card);
-});
-
-/* ---------- Progress bar / chip ---------- */
-const TOTAL_Q = mcq.length + blanks.length + tf.length;
-const progressFill = document.getElementById('progressFill');
-const progressChip = document.getElementById('progressChip');
-const submitBtn = document.getElementById('submitBtn');
-
-function countAnswered() {
-  const names = new Set();
-  document.querySelectorAll('#quizForm input[type="radio"]:checked').forEach(inp => names.add(inp.name));
-  return names.size;
-}
-
-function updateProgress() {
-  const answered = countAnswered();
-  const pct = Math.round((answered / TOTAL_Q) * 100);
-  progressFill.style.width = `${pct}%`;
-  progressChip.textContent = `${answered} / ${TOTAL_Q} જવાબ`;
-  progressChip.classList.remove('pop');
-  void progressChip.offsetWidth;
-  progressChip.classList.add('pop');
-  if (answered === TOTAL_Q) {
-    submitBtn.classList.add('ready');
-  } else {
-    submitBtn.classList.remove('ready');
-  }
-}
-
-/* ---------- Confetti burst ---------- */
-function burstConfetti() {
-  const canvas = document.getElementById('confettiCanvas');
-  const ctx = canvas.getContext('2d');
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  const colors = ['#2f7ef0', '#2fb56a', '#ffb84d', '#e8564a', '#8a6fe8'];
-  const pieces = Array.from({ length: 90 }, () => ({
-    x: canvas.width / 2 + (Math.random() - 0.5) * 120,
-    y: canvas.height * 0.28,
-    vx: (Math.random() - 0.5) * 9,
-    vy: Math.random() * -9 - 3,
-    size: Math.random() * 7 + 4,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    rot: Math.random() * 360,
-    vr: (Math.random() - 0.5) * 14,
-    life: 0
-  }));
-  let frame = 0;
-  function tick() {
-    frame++;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    let alive = false;
-    pieces.forEach(p => {
-      p.vy += 0.22;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += p.vr;
-      p.life++;
-      if (p.y < canvas.height + 20) alive = true;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate((p.rot * Math.PI) / 180);
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = Math.max(0, 1 - p.life / 140);
-      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.6);
-      ctx.restore();
-    });
-    if (alive && frame < 150) {
-      requestAnimationFrame(tick);
-    } else {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-  }
-  tick();
-}
-
-/* ---------- Animated score count-up ---------- */
-function animateScoreCount(finalScore, total) {
-  const el = document.getElementById('scoreBig');
-  const scoreCard = document.querySelector('.score-card');
-  let current = 0;
-  const duration = 700;
-  const start = performance.now();
-  function step(now) {
-    const t = Math.min(1, (now - start) / duration);
-    const eased = 1 - Math.pow(1 - t, 3);
-    current = Math.round(eased * finalScore);
-    el.textContent = `${current} / ${total}`;
-    if (t < 1) {
-      requestAnimationFrame(step);
-    } else {
-      el.textContent = `${finalScore} / ${total}`;
-      scoreCard.classList.add('pop');
-    }
-  }
-  requestAnimationFrame(step);
-}
-
-updateProgress();
 
 const _startBtn = document.getElementById('startBtn');
 if (_startBtn) {
@@ -892,20 +860,103 @@ if (_infoBtn) {
   });
 }
 
+/* ---------- Scroll-reveal for cards and section labels ---------- */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('in-view');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.card').forEach((el, i) => {
+  el.style.transitionDelay = (i % 4) * 0.05 + 's';
+  revealObserver.observe(el);
+});
+document.querySelectorAll('.section-label').forEach(el => revealObserver.observe(el));
+
+/* ---------- Animated number counter ---------- */
+function animateCount(el, from, to, duration) {
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(from + (to - from) * eased);
+    el.textContent = `${val} / 15`;
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Confetti ---------- */
+function fireConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#2f7ef0', '#2fb56a', '#ffd166', '#e8564a', '#ffffff'];
+  const pieces = [];
+  const count = 140;
+  for (let i = 0; i < count; i++) {
+    pieces.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 60,
+      y: canvas.height * 0.25,
+      vx: (Math.random() - 0.5) * 12,
+      vy: Math.random() * -12 - 4,
+      size: Math.random() * 7 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.3,
+      shape: Math.random() > 0.5 ? 'rect' : 'circle',
+      gravity: 0.28 + Math.random() * 0.12
+    });
+  }
+  let frame = 0;
+  const maxFrames = 150;
+  function loop() {
+    frame++;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.vy += p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - frame / maxFrames);
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.6);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size/2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    if (frame < maxFrames) {
+      requestAnimationFrame(loop);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  loop();
+}
+
 const _quizForm = document.getElementById('quizForm');
 if (_quizForm) {
   _quizForm.addEventListener('submit', function(e){
   e.preventDefault();
 
-  const unansweredHint = document.getElementById('unansweredHint');
-  if (countAnswered() < TOTAL_Q) {
-    submitBtn.classList.remove('shake');
-    void submitBtn.offsetWidth;
-    submitBtn.classList.add('shake');
-    unansweredHint.classList.add('show');
-    return;
+  const unanswered = totalQuestions - answeredSet.size;
+  if (unanswered > 0) {
+    const btn = document.getElementById('submitBtn');
+    btn.classList.remove('shake');
+    void btn.offsetWidth;
+    btn.classList.add('shake');
   }
-  unansweredHint.classList.remove('show');
 
   let score = 0;
   const results = [];
@@ -934,10 +985,9 @@ if (_quizForm) {
     results.push({ num: mcq.length+blanks.length+idx+1, q:item.q, correct, your: chosen===null ? "(જવાબ આપ્યો નથી)" : (chosen ? "ખરું" : "ખોટું"), correctAns: item.answer ? "ખરું" : "ખોટું" });
   });
 
-  animateScoreCount(score, 15);
   const pct = Math.round((score/15)*100);
   let msg = "";
-if(pct >= 90) msg = "ગોષ્ઠીની પૂર્વ તૈયારી કરવા બદલ ખૂબ ખૂબ અભિનંદન! જય સ્વામિનારાયણ.";
+  if(pct >= 90) msg = "ગોષ્ઠીની પૂર્વ તૈયારી કરવા બદલ ખૂબ ખૂબ અભિનંદન! જય સ્વામિનારાયણ.";
   else if(pct >= 70) msg = "ગોષ્ઠીની પૂર્વ તૈયારી માટે સરસ પ્રયત્ન!";
   else if(pct >= 50) msg = "ગોષ્ઠીની પૂર્વ તૈયારી માટે સારો પ્રયત્ન! વચનામૃતનું ફરી એકવાર વાંચન કરવા વિનંતી.";
   else msg = "ગોષ્ઠીમાં જોડાવા બદલ અભિનંદન!";
@@ -945,9 +995,10 @@ if(pct >= 90) msg = "ગોષ્ઠીની પૂર્વ તૈયારી
 
   const reviewList = document.getElementById('reviewList');
   reviewList.innerHTML = "";
-  results.forEach((r) => {
+  results.forEach((r, i) => {
     const div = document.createElement('div');
     div.className = 'review-item ' + (r.correct ? 'correct' : 'wrong');
+    div.style.animationDelay = (i * 0.05) + 's';
     div.innerHTML = `
       <div class="qline">
         <span><strong>પ્રશ્ન ${r.num}:</strong> ${r.q}</span>
@@ -960,26 +1011,26 @@ if(pct >= 90) msg = "ગોષ્ઠીની પૂર્વ તૈયારી
   });
 
   document.getElementById('quizForm').style.display = 'none';
+  document.getElementById('progressShell').style.display = 'none';
   document.getElementById('result').style.display = 'block';
-  document.querySelector('.progress-wrap').style.display = 'none';
-  document.getElementById('progressChip').style.display = 'none';
   window.scrollTo({top:0, behavior:'smooth'});
 
-  reviewList.querySelectorAll('.review-item').forEach((item, i) => {
-    item.style.animationDelay = `${i * 0.05}s`;
+  const scoreBig = document.getElementById('scoreBig');
+  animateCount(scoreBig, 0, score, 1100);
+
+  const ring = document.getElementById('scoreRing');
+  const circumference = 502.4;
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      ring.style.strokeDashoffset = circumference - (circumference * (score/15));
+    }, 80);
   });
 
   if (pct >= 70) {
-    setTimeout(burstConfetti, 350);
+    setTimeout(fireConfetti, 250);
   }
 });
 }
-
-window.addEventListener('resize', () => {
-  const canvas = document.getElementById('confettiCanvas');
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-});
 </script>
 </body>
 </html>
